@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Антискам Тренажер | Telegram App</title>
+    <script src="https://telegram.org"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        
+        body {
+            min-height: 100vh;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background: linear-gradient(-45deg, #0f172a, #1e1b4b, #0f292e, #171717);
+            background-size: 400% 400%;
+            animation: gradientBG 12s ease infinite;
+            overflow-x: hidden;
+        }
+
+        /* Декоративная сетка на фоне */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+            background-size: 24px 24px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 440px;
+            background: rgba(25, 30, 45, 0.75);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s;
+        }
+
+        .shake { animation: shakeAnim 0.4s ease; }
+        @keyframes shakeAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-5px); }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+            font-size: 14px;
+            color: #94a3b8;
+        }
+
+        .balance-badge {
+            background: rgba(16, 185, 129, 0.15);
+            border: 1px solid rgba(16, 185, 129, 0.4);
+            color: #34d399;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #3b82f6, #10b981);
+            transition: width 0.4s ease;
+        }
+
+        .chat-bubble {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 18px;
+            animation: fadeIn 0.35s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sender {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .sender-info h4 { font-size: 15px; color: #f8fafc; }
+        .sender-info span { font-size: 12px; color: #94a3b8; }
+
+        .msg-text { font-size: 15px; line-height: 1.5; color: #e2e8f0; }
+
+        .btn-group { display: flex; flex-direction: column; gap: 10px; }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.1s, opacity 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        button:active { transform: scale(0.97); }
+
+        .btn-accept { background: linear-gradient(135deg, #10b981, #059669); color: white; }
+        .btn-scam { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .btn-next { background: #3b82f6; color: white; margin-top: 12px; }
+
+        .feedback-box {
+            display: none;
+            padding: 15px;
+            border-radius: 14px;
+            margin-top: 12px;
+            font-size: 14px;
+            line-height: 1.45;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .fb-success { background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.4); color: #a7f3d0; }
+        .fb-error { background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; }
+
+        .result-screen { text-align: center; display: none; }
+        .result-screen h2 { font-size: 24px; margin-bottom: 10px; }
+        .result-score { font-size: 36px; font-weight: 800; color: #34d399; margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app">
+    <div id="game-screen">
+        <div class="header">
+            <span id="user-greeting">Привет, фрилансер!</span>
+            <div class="balance-badge">💰 <span id="balance">0</span> ₽</div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+
+        <div class="chat-bubble" id="card-content">
+            <div class="sender">
+                <div class="avatar" id="avatar">А</div>
+                <div class="sender-info">
+                    <h4 id="sender-name">Имя</h4>
+                    <span id="sender-tag">Биржа фриланса</span>
+                </div>
+            </div>
+            <div class="msg-text" id="msg-text">Текст заказа...</div>
+        </div>
+
+        <div class="btn-group" id="controls">
+            <button class="btn-accept" onclick="makeChoice(false)">✅ Взять заказ в работу</button>
+            <button class="btn-scam" onclick="makeChoice(true)">🚫 Это скам / В бан</button>
+        </div>
+
+        <div class="feedback-box" id="feedback">
+            <div id="feedback-text"></div>
+            <button class="btn-next" onclick="nextQuestion()">Следующий заказ →</button>
+        </div>
+    </div>
+
+    <div class="result-screen" id="result-screen">
+        <h2>Тренажер пройден! 🎯</h2>
+        <p style="color: #94a3b8; font-size: 14px;">Твой итоговый баланс за смену:</p>
+        <div class="result-score" id="final-score">0 ₽</div>
+        <p id="final-verdict" style="font-size: 15px; line-height: 1.5; margin-bottom: 20px;"></p>
+        <button class="btn-accept" onclick="sendResultToBot()">📩 Отправить результат боту</button>
+    </div>
+</div>
+
+<script>
+    // Инициализация Telegram Web App
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Развернуть окно на всю высоту
+
+    // Подставляем имя пользователя из Telegram, если доступно
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        document.getElementById('user-greeting').innerText = `Привет, ${tg.initDataUnsafe.user.first_name}!`;
+    }
+
+    const scenarios = [
+        {
+            name: "Артур • Дизайн",
+            avatar: "А",
+            tag: "Проверенный заказчик • 14 отзывов",
+            text: "Привет! Нужны 4 обложки для YouTube Shorts. Исходники и текст дам, можно сделать в нейросети + добавить шрифт. Бюджет 1 200 ₽, оплата через безопасную сделку на бирже.",
+            isScam: false,
+            reward: 1200,
+            explanation: "<b>Отличная сделка!</b> Понятное ТЗ, адекватная оплата для новичка и гарантия оплаты через официальный сервис биржи."
+        },
+        {
+            name: "Елена HR",
+            avatar: "Е",
+            tag: "Пишет напрямую в ЛС",
+            text: "Здравствуйте! Наборщик текста на удаленку. Оплата 6 500 ₽ за 1 день. Чтобы мы закрепили за вами файл и вы не пропали, нужно внести возвратный залог 450 ₽ на карту менеджера.",
+            isScam: true,
+            reward: -450,
+            explanation: "<b>Это 100% скам!</b> Главный красный флаг — требование перевести свои деньги («залог», «страховка», «оплата аккаунта») для начала работы."
+        },
+        {
+            name: "Максим (Монтаж)",
+            avatar: "М",
+            tag: "Заказ с биржи",
+            text: "Нужно нарезать 5 вертикальных роликов из подкаста, субтитры можно сделать автогенерацией в CapCut. Плачу 1 500 ₽. Готов обсудить правки в чате биржи.",
+            isScam: false,
+            reward: 1500,
+            explanation: "<b>Реальный заказ!</b> Заказчик четко понимает объем работы, не обещает золотых гор и готов вести диалог прозрачно."
+        },
+        {
+            name: "CryptoAdmin",
+            avatar: "C",
+            tag: "Неизвестный контакт",
+            text: "Есть темка по арбитражу без вложений! Просто переводишь деньги между нашими обменниками по инструкции, 15% с круга твои. За час поднимешь 10 000 ₽.",
+            isScam: true,
+            reward: -1500,
+explanation: "Опасная схема! Под видом «связок» мошенники либо воруют ваши средства на фейковом обменнике, либо втягивают в отмывание грязных денег (дропперство)."
+}
+];
+let step = 0;
+let score = 0;
+function renderStep() {
+const progressPercent = (step / scenarios.length) * 100;
+document.getElementById('progress').style.width = progressPercent + "%";
+if (step >= scenarios.length) {
+showFinalScreen();
+return;
+}
+const item = scenarios[step];
+document.getElementById('avatar').innerText = item.avatar;
+document.getElementById('sender-name').innerText = item.name;
+document.getElementById('sender-tag').innerText = item.tag;
+document.getElementById('msg-text').innerText = item.text;
+document.getElementById('controls').style.display = 'flex';
+document.getElementById('feedback').style.display = 'none';
+}
+function makeChoice(chosenScam) {
+const item = scenarios[step];
+const fbBox = document.getElementById('feedback');
+const fbText = document.getElementById('feedback-text');
+const appBox = document.getElementById('app');
+const isCorrect = (chosenScam === item.isScam);
+if (isCorrect) {
+if (!item.isScam) score += item.reward;
+fbBox.className = "feedback-box fb-success";
+fbText.innerHTML = "✅ Верное решение!
+" + item.explanation;
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+} else {
+score += item.isScam ? item.reward : 0;
+fbBox.className = "feedback-box fb-error";
+fbText.innerHTML = "❌ Ошибка!
+" + item.explanation;
+appBox.classList.add('shake');
+setTimeout(() => appBox.classList.remove('shake'), 400);
+if (tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+}
+document.getElementById('balance').innerText = score;
+document.getElementById('controls').style.display = 'none';
+fbBox.style.display = 'block';
+}
+function nextQuestion() {
+step++;
+renderStep();
+}
+function showFinalScreen() {
+document.getElementById('game-screen').style.display = 'none';
+document.getElementById('result-screen').style.display = 'block';
+document.getElementById('final-score').innerText = ${score} ₽;
+let verdict = "";
+if (score >= 2500) {
+verdict = "🔥 Ты отлично видишь разводы и умеешь выбирать реальные заказы. Можно смело выходить на биржу!";
+} else if (score > 0) {
+verdict = "👍 Неплохой старт, но будь внимательнее к деталям. Перечитай разборы схем в нашем канале.";
+} else {
+verdict = "⚠️ Мошенники легко тебя запутали. Обязательно изучи наши посты по безопасности перед стартом!";
+}
+document.getElementById('final-verdict').innerText = verdict;
+}
+function sendResultToBot() {
+// Отправляет данные обратно в Telegram-бота
+tg.sendData(JSON.stringify({ score: score }));
+tg.close();
+}
+renderStep();
+</script>
+
+</body>
+</html>
